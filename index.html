@@ -1,383 +1,447 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>开心消消乐 · 数字中英配对 4×4（蓝色卡通）</title>
+  <title>Time Words – Word Search (15×15 • Light • Straight-Lock • ≥6 Diagonals • SFX + Congrats)</title>
   <style>
     :root{
-      --bg1:#cfe7ff; --bg2:#a6d0ff; --panel:#ffffff; --line:#bcdcff;
-      --card:#e9f3ff; --card2:#d9ecff; --text:#0f172a; --muted:#5b6b7a;
-      --accent:#3b82f6; --good:#10b981; --bad:#ef4444;
-      --frontPattern:#d2e9ff;
+      --bg:#f8fafc; --panel:#ffffff; --ink:#0f172a; --muted:#475569;
+      --accent:#2563eb; --found:#16a34a; --grid:#e2e8f0; --grid2:#e5e7eb; --line:#f59e0b;
+      --border:#cbd5e1; --good:#16a34a; --bad:#ef4444;
     }
     *{box-sizing:border-box}
+    html,body{height:100%}
     body{
-      margin:0; font-family: ui-sans-serif, -apple-system, Segoe UI, Roboto, PingFang SC, "Noto Sans CJK", "Helvetica Neue", Arial;
-      color:var(--text);
-      background:
-        radial-gradient(1200px 800px at 20% -20%, var(--bg1) 0%, transparent 60%),
-        radial-gradient(1000px 800px at 120% 110%, var(--bg2) 0%, transparent 60%),
-        linear-gradient(180deg, #b4ddff, #c7e6ff 40%, #e6f3ff);
-      min-height:100vh;
+      margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      background:var(--bg); color:var(--ink);
+      min-height:100vh; display:grid; place-items:center; padding:16px;
     }
-    .clouds{
-      position:fixed; inset:0; pointer-events:none; opacity:.35; background:
-        url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="200" viewBox="0 0 600 200"><g fill="%23ffffff"><ellipse cx="80" cy="80" rx="60" ry="28"/><ellipse cx="130" cy="85" rx="50" ry="22"/><ellipse cx="190" cy="80" rx="70" ry="30"/><ellipse cx="360" cy="60" rx="80" ry="30"/><ellipse cx="420" cy="65" rx="60" ry="24"/><ellipse cx="500" cy="60" rx="70" ry="28"/></g></svg>') repeat-x 0 0 / 600px 200px;
-      animation: drift 60s linear infinite;
+    .wrap{max-width:1200px; width:100%; display:grid; gap:16px}
+    header{display:flex; align-items:center; justify-content:space-between; gap:12px}
+    h1{font-size:clamp(18px,2.8vw,28px); margin:0;}
+    .controls{display:flex; flex-wrap:wrap; gap:10px; align-items:center}
+    .controls button{
+      background:var(--panel); color:var(--ink); border:1px solid var(--border); border-radius:10px;
+      padding:10px 14px; cursor:pointer; font-weight:600;
+      transition:transform .06s ease, border-color .2s ease, background .2s ease;
     }
-    @keyframes drift { from{background-position-x:0;} to{background-position-x:-600px;} }
-
-    .wrap{max-width:900px; margin:20px auto; padding:16px;}
-    header{
-      display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between;
-      background: var(--panel); border:3px solid var(--line); border-radius:20px; padding:12px 16px;
-      box-shadow: 0 8px 0 #9dc5ff;
-    }
-    h1{margin:0; font-size:20px;}
-    .subtitle{font-size:12px; color:var(--muted)}
-    .btn{
-      background:linear-gradient(180deg,#60a5fa,#3b82f6); color:#fff; border:0;
-      padding:10px 14px; border-radius:14px; font-weight:800; cursor:pointer;
-      box-shadow: 0 6px 0 #2e6dd6; transition: transform .05s ease;
-    }
-    .btn:active{ transform: translateY(2px); box-shadow: 0 4px 0 #2e6dd6; }
-    .stats{display:flex; gap:14px; font-size:14px}
-    .stats strong{font-weight:800}
-
-    main{margin-top:16px; display:grid; grid-template-columns: 1fr 280px; gap:16px}
+    .controls button:hover{transform:translateY(-1px); border-color:#94a3b8}
+    .grid-and-list{display:grid; grid-template-columns: 1fr minmax(280px, 360px); gap:16px}
     .board{
-      background: var(--panel); border:3px solid var(--line); border-radius:20px; padding:14px;
-      box-shadow: 0 10px 0 #9dc5ff;
+      width: min(92vw, 72vh, 720px); aspect-ratio:1/1;
+      background:var(--panel); border-radius:14px; position:relative; padding:10px;
+      box-shadow:0 10px 30px rgba(15,23,42,.06); border:1px solid var(--border);
+      display:grid; place-items:center; margin:auto;
+      touch-action:none; /* better mobile dragging */
+      overflow:hidden;
     }
-    .grid{
-      display:grid; gap:12px; grid-template-columns: repeat(4, 1fr);
+    .cells{
+      --n:15;
+      display:grid; grid-template-columns: repeat(var(--n), 1fr);
+      grid-auto-rows: 1fr; gap: clamp(2px, 0.6vw, 6px); width:100%; height:100%;
     }
-    .slot{height:130px;}
-
-    /* 卡片与翻转 */
-    .card{position:relative; perspective:1000px; height:100%;}
-    .card > button{all:unset; cursor:pointer; position:absolute; inset:0}
-    .inner{position:absolute; inset:0; transform-style:preserve-3d; transition:transform .36s ease;}
-    .face{position:absolute; inset:0; border-radius:16px; display:grid; place-items:center; padding:10px; text-align:center; backface-visibility:hidden;}
-    /* 正面：没有任何数字或文字提示，只用卡通图案 */
-    .front{
-      background:
-        radial-gradient(20px 12px at 20% 25%, #ffffff 0%, transparent 60%),
-        radial-gradient(18px 10px at 70% 30%, #ffffff 0%, transparent 60%),
-        radial-gradient(16px 10px at 50% 70%, #ffffff 0%, transparent 60%),
-        linear-gradient(180deg, var(--card) 0%, var(--frontPattern) 100%);
-      border:2.5px solid #bcdcff;
-      box-shadow: 0 6px 0 #9ec4ff;
+    .cell{
+      user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+      display:grid; place-items:center;
+      background:var(--grid); border-radius:10px; font-size: clamp(12px, 2.8vw, 26px);
+      color:var(--ink); font-weight:700; position:relative;
+      transition:background .15s ease, color .15s ease;
     }
-    .back{
-      background:var(--card2);
-      border:2.5px solid #9fc7ff;
-      box-shadow: inset 0 0 0 2px rgba(255,255,255,.5);
-      transform:rotateY(180deg)
-    }
-    .word{font-weight:900; font-size:30px}
-    .sub{opacity:.8; font-size:12px}
-    .flipped .inner{transform: rotateY(180deg)}
-    .matched .back{outline:3px solid var(--good)}
-    .wrong{animation:shake .25s ease}
-    @keyframes shake{0%{transform:translateX(0)} 25%{transform:translateX(-4px)} 50%{transform:translateX(4px)} 75%{transform:translateX(-2px)} 100%{transform:translateX(0)}}
-
-    /* 开心消除动画 */
-    .pop{animation:pop .35s ease forwards}
-    @keyframes pop{
-      0%{transform: scale(1); filter: drop-shadow(0 0 0 rgba(16,185,129,0));}
-      50%{transform: scale(1.08); filter: drop-shadow(0 10px 12px rgba(16,185,129,.35));}
-      100%{transform: scale(1); filter: drop-shadow(0 0 0 rgba(16,185,129,0));}
-    }
-    .sparkle::after{
-      content:""; position:absolute; inset:-6px; border-radius:18px; pointer-events:none;
-      background:
-        radial-gradient(6px 6px at 20% 30%, rgba(255,255,255,.9), transparent 60%),
-        radial-gradient(5px 5px at 70% 60%, rgba(255,255,255,.9), transparent 60%),
-        radial-gradient(4px 4px at 40% 80%, rgba(255,255,255,.9), transparent 60%);
-      animation: blink .6s ease forwards;
-    }
-    @keyframes blink{ from{opacity:0} to{opacity:1} }
-
+    .cell:nth-child(odd){ background:var(--grid2) }
+    .cell.found{ background:#dcfce7; color:var(--found) }
+    .cell.preview{ outline:2px solid var(--accent) }
+    .overlay{ position:absolute; inset:10px; pointer-events:none }
+    .overlay polyline{ stroke:var(--line); stroke-width:8; stroke-linecap:round; stroke-linejoin:round; fill:none; opacity:.9 }
     aside{
-      background:var(--panel); border:3px solid var(--line); border-radius:20px; padding:14px;
-      box-shadow: 0 10px 0 #9dc5ff; display:grid; gap:10px
+      background:var(--panel); border-radius:14px; padding:12px; border:1px solid var(--border);
+      box-shadow:0 10px 30px rgba(15,23,42,.06); display:flex; flex-direction:column; gap:10px
     }
-    .list{display:grid; gap:6px}
-    .pill{
-      display:flex; justify-content:space-between; gap:8px; background:#eef6ff; border:2px solid #cfe5ff; padding:8px 10px; border-radius:12px; font-size:12px; color:#1f2f46
+    .meta{display:flex; gap:8px; flex-wrap:wrap; color:var(--muted); font-size:13px}
+    .words{ display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:8px 12px; }
+    .word{ background:#f1f5f9; border:1px solid var(--border); border-radius:10px; padding:8px 10px; font-weight:700; color:#334155 }
+    .word.found{ color:var(--found); text-decoration:line-through 2px; border-color:#86efac; background:#ecfdf5 }
+    footer{ color:var(--muted); font-size:12px; text-align:center; margin-top:4px }
+    @media (max-width: 920px){
+      .grid-and-list{ grid-template-columns: 1fr; }
+      .board{ width:min(96vw, 88vh); }
     }
-    .pill strong{color:#0f1f36}
 
-    .modal{position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; padding:16px}
-    .modal.show{display:flex}
-    .dialog{background:white; border-radius:18px; padding:18px; width:min(420px,95vw); text-align:center; border:3px solid #bcdcff}
-    .dialog h3{margin:6px 0 10px}
-    .big{font-size:28px; font-weight:900}
-
-    .errorbar{position:fixed; left:0; right:0; top:0; padding:8px 12px; background:#1e3a8a; color:#fff; display:none; z-index:50}
-    .errorbar.show{display:block}
-
-    @media (max-width: 820px){
-      main{grid-template-columns: 1fr;}
-      .grid{grid-template-columns: repeat(4, 1fr);}
-      .slot{height:110px;}
+    /* Congrats overlay */
+    .congrats{
+      position:absolute; inset:0; display:none; align-items:center; justify-content:center; flex-direction:column;
+      background:rgba(255,255,255,.7); backdrop-filter:blur(2px); z-index:3; text-align:center;
     }
+    .congrats.show{ display:flex; animation:fadeIn .25s ease-out both; }
+    .congrats h2{ font-size: clamp(22px,4.5vw,44px); margin:0 0 10px; color:var(--good) }
+    .congrats p{ margin:0; color:#334155 }
+    @keyframes fadeIn{ from{ opacity:0; transform:scale(.98) } to{ opacity:1; transform:scale(1) } }
+    .confetti{ position:absolute; width:10px; height:16px; top:-20px; border-radius:3px; opacity:.9 }
   </style>
 </head>
 <body>
-  <div class="clouds"></div>
   <div class="wrap">
-    <div id="err" class="errorbar"></div>
     <header>
-      <div>
-        <h1>💙 开心消消乐 · 数字中英配对 4×4</h1>
-        <div class="subtitle">从 0–10 随机抽取 8 组。正面无提示，翻开才显示。配对成功开心消除，不成功会翻回。</div>
-      </div>
-      <div style="display:flex; gap:8px; align-items:center">
-        <button id="restart" class="btn">重新开始</button>
-      </div>
-      <div class="stats" aria-live="polite">
-        <div>步数：<strong id="moves">0</strong></div>
-        <div>已配对：<strong id="pairs">0/8</strong></div>
-        <div>用时：<strong id="time">00:00</strong></div>
+      <h1>Time Words – Word Search</h1>
+      <div class="controls">
+        <button id="newGame">New Game</button>
+        <button id="hint">Hint</button>
       </div>
     </header>
 
-    <main>
-      <section class="board">
-        <div id="grid" class="grid" aria-label="Cards Grid"></div>
-      </section>
-      <aside>
-        <div style="font-weight:800">本局数字</div>
-        <div id="vlist" class="list"></div>
-      </aside>
-    </main>
-  </div>
-
-  <div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="title">
-    <div class="dialog">
-      <div class="big">🎉 太棒了！</div>
-      <h3 id="title">你完成了所有配对！</h3>
-      <p>步数：<span id="m_moves">0</span>，用时：<span id="m_time">00:00</span></p>
-      <div style="display:flex; gap:8px; justify-content:center; margin-top:10px">
-        <button id="again" class="btn">再来一局</button>
-        <button id="close" class="btn" style="background:#e5e7eb; box-shadow:none">关闭</button>
+    <section class="grid-and-list">
+      <div class="board" id="board">
+        <div class="congrats" id="congrats">
+          <h2>🎉 恭喜 / Congrats!</h2>
+          <p>全部找到啦！再来一局？</p>
+          <div style="margin-top:10px">
+            <button id="again" style="background:#10b981;color:white;border:none;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:700">Play Again</button>
+          </div>
+        </div>
+        <svg class="overlay" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+        <div class="cells" id="cells" style="--n:15"></div>
       </div>
-    </div>
+      <aside>
+        <div class="meta">
+          <div id="progress">0 / 0 found</div>
+          <div>15×15 • Straight-lock（→、↓、↘、↙）• No reverse • Desktop & Mobile</div>
+        </div>
+        <div class="words" id="wordList"></div>
+        <footer>Months/Weekdays capitalize first letter; others are lowercase. Words are straight & contiguous; random lowercase fills only empty cells.</footer>
+      </aside>
+    </section>
   </div>
 
   <script>
-    // ===== 词库（0–10）=====
-    const BANK = [
-      { n:0, zh:"零", en:"zero" },
-      { n:1, zh:"一", en:"one" },
-      { n:2, zh:"二", en:"two" },
-      { n:3, zh:"三", en:"three" },
-      { n:4, zh:"四", en:"four" },
-      { n:5, zh:"五", en:"five" },
-      { n:6, zh:"六", en:"six" },
-      { n:7, zh:"七", en:"seven" },
-      { n:8, zh:"八", en:"eight" },
-      { n:9, zh:"九", en:"nine" },
-      { n:10, zh:"十", en:"ten" }
+    // ----- Data (targets only; no decoys) -----
+    const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const WEEKDAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+    const TARGET_BANK = [
+      'year','month','day','week',
+      ...MONTHS, ...WEEKDAYS,
+      'spring','summer','autumn','winter','quarter','term','season'
     ];
-    const TOTAL_PAIRS = 8; // 16 张卡 = 8 对
+    const SIZE = 15;
+    const DIRS_ALL = [[1,0],[0,1],[1,1],[-1,1]]; // →, ↓, ↘, ↙
+    const DIRS_DIAG = [[1,1],[-1,1]];            // diagonals only
 
-    // ===== 状态 =====
-    const state = {
-      deck: [], // 16 张
-      first: null,
-      second: null,
-      lock: false,
-      moves: 0,
-      matchedPairs: 0,
-      startAt: 0,
-      timerId: 0,
-      audioCtx: null
-    };
+    // ----- Utilities -----
+    const rnd = n=>Math.floor(Math.random()*n);
+    const shuffle = a=>{ for(let i=a.length-1;i>0;i--){ const j=rnd(i+1); [a[i],a[j]]=[a[j],a[i]];} return a; };
+    function formatWord(w){ return (MONTHS.includes(w)||WEEKDAYS.includes(w)) ? (w[0].toUpperCase()+w.slice(1).toLowerCase()) : w.toLowerCase(); }
+    function token(w){ return formatWord(w).replace(/\\s+/g,''); }
 
-    const $grid = document.getElementById('grid');
-    const $vlist = document.getElementById('vlist');
-    const $moves = document.getElementById('moves');
-    const $pairs = document.getElementById('pairs');
-    const $time = document.getElementById('time');
+    // ----- State -----
+    let grid=[], targets=[];
+    const cellsEl=document.getElementById('cells');
+    const listEl=document.getElementById('wordList');
+    const progressEl=document.getElementById('progress');
+    const overlay=document.querySelector('.overlay');
+    const board=document.getElementById('board');
+    const congrats=document.getElementById('congrats');
+    document.getElementById('again').addEventListener('click', ()=>{ congrats.classList.remove('show'); newGame(); });
 
-    document.getElementById('restart').addEventListener('click', restart);
-    document.getElementById('again').addEventListener('click', ()=>{ hideModal(); restart(); });
-    document.getElementById('close').addEventListener('click', hideModal);
+    // ----- Audio (WebAudio) -----
+    let audioCtx=null;
+    function ac(){ if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)(); return audioCtx; }
+    function tone(freq=440, dur=0.12, type='sine', gain=0.06){
+      const ctx=ac();
+      const osc=ctx.createOscillator(); const g=ctx.createGain();
+      osc.type=type; osc.frequency.value=freq; g.gain.value=gain;
+      osc.connect(g).connect(ctx.destination);
+      const now=ctx.currentTime;
+      g.gain.setValueAtTime(gain, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now+dur);
+      osc.start(now); osc.stop(now+dur);
+    }
+    function chord(freqs=[523.25,659.25,783.99], dur=0.18){ freqs.forEach((f,i)=>tone(f, dur+ i*0.01, 'triangle', 0.05)); }
+    function sfxStart(){ tone(440,0.06,'square',0.04); }
+    function sfxFound(){ chord([554.37,659.25,880.00],0.16); }
+    function sfxError(){ tone(220,0.18,'sawtooth',0.05); tone(196,0.22,'sawtooth',0.05); }
+    function sfxComplete(){ chord([523.25,659.25,783.99],0.22); chord([659.25,783.99,1046.5],0.28); }
 
-    // 音效：使用 Web Audio 即时合成，无需外部文件
-    function audioCtx(){
-      if(!state.audioCtx){
-        state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    // ----- Confetti -----
+    function confettiBurst(n=80){
+      const colors=['#f59e0b','#10b981','#3b82f6','#ef4444','#a855f7','#f97316'];
+      for(let i=0;i<n;i++){
+        const el=document.createElement('div');
+        el.className='confetti';
+        el.style.left = (10 + Math.random()*80) + '%';
+        el.style.background = colors[rnd(colors.length)];
+        el.style.transform = `rotate(${Math.random()*360}deg)`;
+        board.appendChild(el);
+        const dx = (Math.random()-0.5)*2;
+        const dur = 1200 + Math.random()*1200;
+        const start = performance.now();
+        const vy = 0.12 + Math.random()*0.18;
+        (function step(){
+          const t = performance.now() - start;
+          const y = vy * t; const x = dx * t * 0.05;
+          el.style.top = (y*0.06) + 'px';
+          el.style.left = `calc(${el.style.left} + ${x}px)`;
+          el.style.opacity = Math.max(0, 1 - t/dur);
+          if(t<dur) requestAnimationFrame(step); else el.remove();
+        })();
       }
-      return state.audioCtx;
-    }
-    function tone(freq=880, dur=0.15, type='sine', gain=0.05){
-      const ctx = audioCtx();
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.type = type; o.frequency.value = freq;
-      g.gain.setValueAtTime(gain, ctx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
-      o.connect(g); g.connect(ctx.destination);
-      o.start(); o.stop(ctx.currentTime + dur);
-    }
-    function chordMatch(){
-      // 小和弦上扬
-      tone(660, .10, 'sine', 0.05);
-      setTimeout(()=>tone(880, .12, 'triangle', 0.05), 90);
-      setTimeout(()=>tone(990, .14, 'sine', 0.05), 180);
-    }
-    function buzz(){
-      tone(180, .08, 'square', 0.04);
-      setTimeout(()=>tone(140, .10, 'square', 0.03), 70);
     }
 
-    // 工具
-    function shuffle(arr){
-      for(let i=arr.length-1;i>0;i--){
-        const j = Math.floor(Math.random()*(i+1));
-        [arr[i],arr[j]] = [arr[j],arr[i]];
+    function newGame(){
+      congrats.classList.remove('show');
+      buildEmpty(); pickWords();
+      let ok=false, tries=0;
+      while(!ok && tries<6){
+        ok = placeAllWords(6) && validateAll();
+        if(!ok){ buildEmpty(); pickWords(); }
+        tries++;
       }
-      return arr;
+      if(!ok){ buildEmpty(); pickWords(); placeAllWords(6); } // fallback
+      fillNoise(); renderGrid(); renderList(); updateProgress(); clearOverlay();
     }
-    function sample8(){
-      const idx = Array.from({length:11}, (_,i)=>i);
-      shuffle(idx);
-      return idx.slice(0,8); // 8 unique indices from 0..10
+    function buildEmpty(){ grid = Array.from({length:SIZE}, ()=>Array(SIZE).fill('')); }
+    function pickWords(){
+      const pool = shuffle([...TARGET_BANK]);
+      targets = pool.slice(0,20).map(w=>({ display:formatWord(w), token: token(w), cells:[], found:false, dir:null }));
     }
-    function formatTime(ms){
-      const s = Math.floor(ms/1000); const m = Math.floor(s/60), r = s%60;
-      return String(m).padStart(2,'0')+":"+String(r).padStart(2,'0');
+    function canPlace(chars,x,y,dx,dy){
+      for(let i=0;i<chars.length;i++){
+        const nx=x+dx*i, ny=y+dy*i;
+        if(nx<0||ny<0||nx>=SIZE||ny>=SIZE) return false;
+        const cur=grid[ny][nx];
+        if(cur && cur!==chars[i]) return false;
+      }
+      return true;
     }
-    function startTimer(){
-      state.startAt = Date.now();
-      stopTimer();
-      state.timerId = setInterval(()=>{ $time.textContent = formatTime(Date.now() - state.startAt); }, 250);
+    function writeWord(chars,x,y,dx,dy){
+      const cells=[];
+      for(let i=0;i<chars.length;i++){
+        const nx=x+dx*i, ny=y+dy*i;
+        grid[ny][nx]=chars[i];
+        cells.push({x:nx,y:ny});
+      }
+      return cells;
     }
-    function stopTimer(){ if(state.timerId) clearInterval(state.timerId); state.timerId = 0; }
+    function placeWord(obj, dirs){
+      const chars = [...obj.token];
+      for(let tries=0; tries<2200; tries++){
+        const [dx,dy] = dirs[rnd(dirs.length)];
+        const maxX = SIZE - (dx>0 ? chars.length : 1);
+        const minX = dx<0 ? chars.length-1 : 0;
+        const maxY = SIZE - (dy>0 ? chars.length : 1);
+        const minY = dy<0 ? chars.length-1 : 0;
+        const x = minX + rnd(maxX - minX + 1);
+        const y = minY + rnd(maxY - minY + 1);
+        if(!canPlace(chars,x,y,dx,dy)) continue;
+        obj.cells = writeWord(chars,x,y,dx,dy);
+        obj.dir = [dx,dy];
+        return true;
+      }
+      return false;
+    }
+    function placeAllWords(diagQuota){
+      const order = [...targets].sort((a,b)=>b.token.length-a.token.length);
+      let placedDiag = 0;
+      // First pass: diagonals until quota met
+      for(const t of order){
+        if(placedDiag < diagQuota && placeWord(t, DIRS_DIAG)){
+          placedDiag++; t.placed=true;
+        }
+      }
+      // Second pass: remaining words any forward direction
+      for(const t of order){
+        if(!t.placed){
+          if(!placeWord(t, DIRS_ALL)) return false;
+          t.placed=true;
+        }
+      }
+      return placedDiag >= diagQuota;
+    }
 
-    // 构建 8 对（从 0–10 随机抽 8 个）
-    function buildPairs(){
-      const ids = sample8();
-      return ids.map(i=>BANK[i]);
+    // ---- Strict validator: straight & contiguous ----
+    function validateAll(){
+      for(const t of targets){
+        const cells = t.cells;
+        if(!cells || cells.length !== t.token.length) return false;
+        if(cells.length<2) continue;
+        const dx = Math.sign(cells[1].x - cells[0].x);
+        const dy = Math.sign(cells[1].y - cells[0].y);
+        const ok = (dx===1&&dy===0)||(dx===0&&dy===1)||(dx===1&&dy===1)||(dx===-1&&dy===1);
+        if(!ok) return false;
+        for(let i=1;i<cells.length;i++){
+          if(cells[i].x !== cells[0].x + dx*i) return false;
+          if(cells[i].y !== cells[0].y + dy*i) return false;
+          if(grid[cells[i].y][cells[i].x] !== t.token[i]) return false;
+        }
+        if(grid[cells[0].y][cells[0].x] !== t.token[0]) return false;
+      }
+      return true;
     }
 
-    // 生成 16 张卡（中文与英文各一张）
-    function buildDeck(pairs){
-      const deck = [];
-      pairs.forEach((p, idx)=>{
-        const key = String(p.n);
-        deck.push({ id:`${idx}-zh`, key, lang:'zh', text:p.zh });
-        deck.push({ id:`${idx}-en`, key, lang:'en', text:p.en });
-      });
-      return shuffle(deck);
+    function fillNoise(){
+      const alphabet='abcdefghijklmnopqrstuvwxyz';
+      for(let y=0;y<SIZE;y++){
+        for(let x=0;x<SIZE;x++){
+          if(!grid[y][x]) grid[y][x]=alphabet[rnd(alphabet.length)];
+        }
+      }
     }
 
-    function renderVocab(pairs){
-      $vlist.innerHTML = '';
-      pairs.forEach(p=>{
-        const div = document.createElement('div');
-        div.className = 'pill';
-        div.innerHTML = `<span>#${p.n}</span><strong>${p.zh}</strong><span style="opacity:.6">⇄</span><strong>${p.en}</strong>`;
-        $vlist.appendChild(div);
-      });
-    }
-
+    // ----- Rendering -----
     function renderGrid(){
-      $grid.innerHTML = '';
-      state.deck.forEach(card=>{
-        const slot = document.createElement('div');
-        slot.className = 'slot';
-        slot.innerHTML = cardHTML(card);
-        $grid.appendChild(slot);
-      });
-      $grid.querySelectorAll('.card').forEach(el=> el.addEventListener('click', onFlip));
-    }
-
-    function cardHTML(card){
-      return `
-        <div class="card" data-id="${card.id}" data-key="${card.key}" data-lang="${card.lang}">
-          <button aria-label="card">
-            <div class="inner">
-              <div class="face front"></div>
-              <div class="face back">
-                <div class="word">${escapeHtml(card.text)}</div>
-                <div class="sub">${card.lang==='zh'?'中文':'English'}</div>
-              </div>
-            </div>
-          </button>
-        </div>`;
-    }
-
-    function escapeHtml(s){
-      return s.replace(/[&<>\"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-    }
-
-    function onFlip(e){
-      if(state.lock) return;
-      const card = e.currentTarget;
-      if(card.classList.contains('matched') || card.classList.contains('flipped')) return;
-      card.classList.add('flipped');
-
-      if(!state.first){
-        state.first = card;
-        return;
+      cellsEl.style.setProperty('--n', SIZE);
+      cellsEl.innerHTML='';
+      for(let y=0;y<SIZE;y++){
+        for(let x=0;x<SIZE;x++){
+          const d=document.createElement('div');
+          d.className='cell'; d.dataset.x=x; d.dataset.y=y; d.textContent=grid[y][x];
+          cellsEl.appendChild(d);
+        }
       }
-      state.second = card;
-      state.lock = true;
-      state.moves++; $moves.textContent = state.moves;
+      // pointer handlers
+      cellsEl.onmousedown = (e)=>startDrag(e);
+      cellsEl.onmousemove = (e)=>moveDrag(e);
+      window.onmouseup   = ()=>endDrag();
+      cellsEl.ontouchstart = (e)=>startDrag(toMouse(e), true);
+      cellsEl.ontouchmove  = (e)=>moveDrag(toMouse(e));
+      window.ontouchend    = ()=>endDrag();
+    }
+    function renderList(){
+      listEl.innerHTML='';
+      for(const t of targets){
+        const el=document.createElement('div');
+        el.className='word'; el.id='w_'+t.token; el.textContent=t.display;
+        listEl.appendChild(el);
+      }
+    }
+    function updateProgress(){
+      const done = targets.filter(t=>t.found).length;
+      progressEl.textContent = done + ' / ' + targets.length + ' found';
+      if(done === targets.length){
+        congrats.classList.add('show'); sfxComplete(); confettiBurst(90);
+      }
+    }
 
-      const a = state.first, b = state.second;
-      const isMatch = a.getAttribute('data-key') === b.getAttribute('data-key')
-                      && a.getAttribute('data-lang') !== b.getAttribute('data-lang');
+    // ----- Straight-Lock selection with diagonal-friendly snap -----
+    let dragging=false, anchor=null, lockedDir=null, seg=[];
+    function cellFrom(clientX, clientY){
+      const rect = cellsEl.getBoundingClientRect();
+      const x = Math.min(Math.max(0, clientX - rect.left), rect.width-0.1);
+      const y = Math.min(Math.max(0, clientY - rect.top ), rect.height-0.1);
+      const cx = Math.floor(x / (rect.width / SIZE));
+      const cy = Math.floor(y / (rect.height/ SIZE));
+      return {x:cx,y:cy};
+    }
+    function toMouse(ev){
+      const t = ev.touches?.[0] || ev.changedTouches?.[0];
+      return { preventDefault:()=>ev.preventDefault(), clientX:t.clientX, clientY:t.clientY };
+    }
+    // direction picking: diagonal-biased & sticky
+    function pickDir(ax, ay, cx, cy, prev){
+      const vx=cx-ax, vy=cy-ay;
+      if(vx===0 && vy===0) return null;
+      let best=null, bestScore=-Infinity;
+      const vlen=Math.hypot(vx,vy)||1, ux=vx/vlen, uy=vy/vlen;
+      for(const d of DIRS_ALL){
+        const dlen=Math.hypot(d[0],d[1]), dx=d[0]/dlen, dy=d[1]/dlen;
+        const forward = (d[0]===1&&d[1]===0 && vx>0) || (d[0]===0&&d[1]===1 && vy>0) ||
+                        (d[0]===1&&d[1]===1 && vx>0 && vy>0) || (d[0]===-1&&d[1]===1 && vx<0 && vy>0);
+        if(!forward) continue;
+        const dot = ux*dx + uy*dy; // -1..1
+        let score = dot;
+        if((d[0]!==0) && (d[1]!==0)) score += 0.07; // diagonal bias
+        if(prev && prev[0]===d[0] && prev[1]===d[1]) score += 0.08; // sticky
+        if(score>bestScore){ bestScore=score; best=d; }
+      }
+      return (bestScore >= 0.28) ? best : null; // looser threshold
+    }
+    function stepsToward(a, cur, d){
+      if(d[0]===1 && d[1]===0) return Math.max(0, cur.x - a.x);
+      if(d[0]===0 && d[1]===1) return Math.max(0, cur.y - a.y);
+      if(d[0]===1 && d[1]===1) return Math.max(0, Math.min(cur.x - a.x, cur.y - a.y));
+      if(d[0]===-1 && d[1]===1) return Math.max(0, Math.min(a.x - cur.x, cur.y - a.y));
+      return 0;
+    }
+    function linePoints(a, d, steps){
+      const pts=[]; for(let i=0;i<=steps;i++){ const x=a.x+d[0]*i, y=a.y+d[1]*i; if(x<0||y<0||x>=SIZE||y>=SIZE) break; pts.push({x,y}); }
+      return pts;
+    }
+    function segmentText(points){ return points.map(p=>grid[p.y][p.x]).join(''); }
 
-      if(isMatch){
-        setTimeout(()=>{
-          a.classList.add('matched','pop','sparkle'); b.classList.add('matched','pop','sparkle');
-          chordMatch(); // 开心音效
-          state.first = null; state.second = null; state.lock = false;
-          state.matchedPairs++; $pairs.textContent = state.matchedPairs + '/' + TOTAL_PAIRS;
-          checkWin();
-        }, 220);
+    function startDrag(e){
+      e.preventDefault(); dragging=true; lockedDir=null; seg=[];
+      anchor=cellFrom(e.clientX,e.clientY); seg=[anchor]; drawPreview(); sfxStart();
+    }
+    function moveDrag(e){
+      if(!dragging) return;
+      const cur=cellFrom(e.clientX,e.clientY);
+      if(!lockedDir){
+        lockedDir = pickDir(anchor.x, anchor.y, cur.x, cur.y, lockedDir);
+        if(!lockedDir) return;
       }else{
-        setTimeout(()=>{
-          a.classList.remove('flipped');
-          b.classList.remove('flipped'); b.classList.add('wrong');
-          buzz(); // 轻微错误音效
-          setTimeout(()=> b.classList.remove('wrong'), 260);
-          state.first = null; state.second = null; state.lock = false;
-        }, 800);
+        const nd = pickDir(anchor.x, anchor.y, cur.x, cur.y, lockedDir);
+        if(nd) lockedDir = nd;
+      }
+      const steps = stepsToward(anchor, cur, lockedDir);
+      seg = linePoints(anchor, lockedDir, steps);
+      drawPreview();
+      if(seg.length>1){
+        for(let len=seg.length; len>=2; len--){
+          const slice = seg.slice(0, len);
+          const s = segmentText(slice);
+          const hit = targets.find(t=>!t.found && t.token===s);
+          if(hit){
+            for(const c of slice){ const idx=c.y*SIZE+c.x; cellsEl.children[idx]?.classList.add('found'); }
+            hit.found=true; document.getElementById('w_'+hit.token)?.classList.add('found');
+            sfxFound();
+            updateProgress();
+            anchor = slice[slice.length-1];
+            lockedDir = null; seg = [anchor];
+            drawPreview();
+            break;
+          }
+        }
       }
     }
-
-    function checkWin(){
-      if(state.matchedPairs === TOTAL_PAIRS){
-        stopTimer();
-        document.getElementById('m_moves').textContent = state.moves;
-        document.getElementById('m_time').textContent = $time.textContent;
-        showModal();
+    function endDrag(){
+      if(!dragging) return; dragging=false;
+      if(seg.length>1){
+        const s = segmentText(seg);
+        const hit = targets.find(t=>!t.found && t.token===s);
+        if(hit){
+          for(const c of seg){ const idx=c.y*SIZE+c.x; cellsEl.children[idx].classList.add('found'); }
+          hit.found=true; document.getElementById('w_'+hit.token)?.classList.add('found');
+          sfxFound(); updateProgress();
+        }else{
+          sfxError();
+        }
       }
+      clearPreview(); clearOverlay(); anchor=null; lockedDir=null; seg=[];
     }
 
-    function showModal(){ document.getElementById('modal').classList.add('show'); }
-    function hideModal(){ document.getElementById('modal').classList.remove('show'); }
-
-    function restart(){
-      const pairs = buildPairs();
-      state.deck = buildDeck(pairs);
-      state.first = null; state.second = null; state.lock=false; state.moves=0; state.matchedPairs=0;
-      $moves.textContent = '0'; $pairs.textContent = '0/' + TOTAL_PAIRS; $time.textContent = '00:00';
-      renderVocab(pairs);
-      renderGrid();
-      startTimer();
+    function drawPreview(){
+      [...cellsEl.children].forEach(el=>el.classList.remove('preview'));
+      for(const p of seg){ const idx=p.y*SIZE+p.x; cellsEl.children[idx]?.classList.add('preview'); }
+      overlay.innerHTML = '<polyline points="'+ seg.map(p=>{
+        const px=(p.x+0.5)/SIZE*100, py=(p.y+0.5)/SIZE*100;
+        return px+','+py;
+      }).join(' ') +'" />';
     }
+    function clearPreview(){ [...cellsEl.children].forEach(el=>el.classList.remove('preview')); }
+    function clearOverlay(){ overlay.innerHTML=''; }
 
-    // 启动
-    window.addEventListener('DOMContentLoaded', restart);
+    // Hints & controls
+    document.getElementById('hint').addEventListener('click', ()=>{
+      const t = targets.find(x=>!x.found);
+      if(!t) return;
+      const c = t.cells[0];
+      const idx=c.y*SIZE + c.x;
+      const el = cellsEl.children[idx];
+      el.animate([{outlineColor:'transparent'},{outline:'3px solid #86efac'},{outlineColor:'transparent'}],{duration:900});
+      tone(740,0.1,'triangle',0.04);
+    });
+    document.getElementById('newGame').addEventListener('click', newGame);
+
+    // init
+    newGame();
   </script>
 </body>
 </html>
